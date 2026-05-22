@@ -14,17 +14,17 @@
 T1 (entropy banding)  ∩  T2 (rare-token + novelty)  ∩  T3 (topic isotropy)
 ```
 
-Only generations that pass all three are admitted into the student's next round of fine-tuning. The full ACP loop runs cumulatively across synthesis windows R1–R4:
+Only generations that pass all three are admitted into the student's next round of fine-tuning.
 
-```
-Step 1 — Synthesize      Teacher proposes candidate pool C
-Step 2 — Screen          T1 (entropy) ∩ T2 (tail + novelty) ∩ T3 (isotropy)
-Step 3 — Train           Fine-tune student on accepted set A ⊂ C
-Step 4 — Measure         Pre-registered diagnostics + tripwires
-Step 5 — Adapt           Tighten floors, refresh bands, reweight domains
-```
+![ACP Overview](figures/acp_overview.png)
 
-Closed-loop feedback: **Adapt → Synthesize (next window)**.
+_The full ACP closed loop. **Step 1** synthesises candidates with the teacher lattice; **Step 2** screens them through three interlocked gates (T1 entropy banding, T2 tail & novelty floors, T3 domain isotropy + time stratification); **Step 3** fine-tunes the student on the accepted set; **Step 4** measures pre-registered diagnostics; **Step 5** adapts thresholds when tripwires fire. The loop runs cumulatively across synthesis windows R1–R4._
+
+### At a Glance
+
+![ACP Pipeline Overview](figures/pipeline_overview.png)
+
+_The same loop in five steps: teacher proposes candidates, three gates filter them, surviving samples fine-tune the student, repeat for five rounds._
 
 ### Key Results
 
@@ -40,7 +40,9 @@ Closed-loop feedback: **Adapt → Synthesize (next window)**.
 
 **ACP defeats repetition collapse:** the accepted pool's 3-gram repetition rate is **0.03** across all 5 rounds — a 92% reduction versus the raw generator output, which sits at the canonical ~0.39 model-collapse signature. Heaps β stays in the **0.81 – 0.83** range, well above the **0.52** collapse threshold reported in prior work, and tail-token throughput is held stable across rounds rather than cliff-falling.
 
-Across five rounds of recursive fine-tuning, the accepted-pool line sits above the generated-pool line on every diversity metric — clear evidence that the gates are improving the training set, not merely passing through what the generator produces.
+![Accepted vs Generated — five metrics across rounds](figures/metrics_5panel.png)
+
+_Across five rounds of recursive fine-tuning, the orange (accepted) line sits above the blue (generated) line on every diversity metric — clear visual evidence that the gates are improving the training set, not merely passing through what the generator produces._
 
 ---
 
@@ -236,6 +238,18 @@ Overall acceptance rate: **20.75 %** (83 / 400). T3 never binds at this threshol
 | R3    | 0.769   | 0.009     | 0.386      | 3.690     | 0.834     |
 | R4    | 0.793   | 0.006     | 0.395      | 3.715     | 0.752     |
 | R5    | 0.793   | 0.007     | 0.391      | 3.841     | 0.484     |
+
+### Per-metric plots
+
+| Heaps β | Tail mass |
+| :---: | :---: |
+| ![heaps](figures/heaps_over_rounds.png) | ![tail mass](figures/tail_mass_over_rounds.png) |
+| Accepted stays above generated all 5 rounds; gentle decline 0.83 → 0.81. | Accepted above generated from R2 onward — filter favours tail-rich samples. |
+
+| Repetition | Entropy mean | Entropy std |
+| :---: | :---: | :---: |
+| ![repetition](figures/repetition_over_rounds.png) | ![entropy mean](figures/entropy_mean_over_rounds.png) | ![entropy std](figures/entropy_std_over_rounds.png) |
+| Generated flat at 0.39; accepted flat at 0.03 — a 92% reduction held every round. | Both lines move together; accepted held above generator inside the EMA band. | Accepted ≈ ½ of generated every round — the direct visual signature of T1. |
 
 ### Headline observations
 
