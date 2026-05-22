@@ -13,7 +13,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG  = os.path.join(os.path.dirname(HERE), "figures")
 
-RUNS    = ["llama_en", "mistral_en", "llama_es", "mistral_es"]
+RUNS    = ["llama_en", "mistral_en", "llama_es", "mistral_es", "llama_hi"]
 METRICS = ["entropy_mean", "entropy_std", "heaps", "repetition", "tail_mass"]
 
 for run in RUNS:
