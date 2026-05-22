@@ -14,17 +14,17 @@
 T1 (entropy banding)  ∩  T2 (rare-token + novelty)  ∩  T3 (topic isotropy)
 ```
 
-Only generations that pass all three are admitted into the student's next round of fine-tuning.
+Only generations that pass all three are admitted into the student's next round of fine-tuning. The full ACP loop runs cumulatively across synthesis windows R1–R4:
 
-![ACP Overview](figures/acp_overview.png)
+```
+Step 1 — Synthesize      Teacher proposes candidate pool C
+Step 2 — Screen          T1 (entropy) ∩ T2 (tail + novelty) ∩ T3 (isotropy)
+Step 3 — Train           Fine-tune student on accepted set A ⊂ C
+Step 4 — Measure         Pre-registered diagnostics + tripwires
+Step 5 — Adapt           Tighten floors, refresh bands, reweight domains
+```
 
-_The full ACP closed loop. **Step 1** synthesises candidates with the teacher lattice; **Step 2** screens them through three interlocked gates (T1 entropy banding, T2 tail & novelty floors, T3 domain isotropy + time stratification); **Step 3** fine-tunes the student on the accepted set; **Step 4** measures pre-registered diagnostics; **Step 5** adapts thresholds when tripwires fire. The loop runs cumulatively across synthesis windows R1–R4._
-
-### At a Glance
-
-![ACP Pipeline Overview](figures/pipeline_overview.png)
-
-_The same loop in five steps: teacher proposes candidates, three gates filter them, surviving samples fine-tune the student, repeat for five rounds._
+Closed-loop feedback: **Adapt → Synthesize (next window)**.
 
 ### Key Results
 
@@ -40,44 +40,7 @@ _The same loop in five steps: teacher proposes candidates, three gates filter th
 
 **ACP defeats repetition collapse:** the accepted pool's 3-gram repetition rate is **0.03** across all 5 rounds — a 92% reduction versus the raw generator output, which sits at the canonical ~0.39 model-collapse signature. Heaps β stays in the **0.81 – 0.83** range, well above the **0.52** collapse threshold reported in prior work, and tail-token throughput is held stable across rounds rather than cliff-falling.
 
-![Accepted vs Generated — five metrics across rounds](figures/metrics_5panel.png)
-
-_Across five rounds of recursive fine-tuning, the orange (accepted) line sits above the blue (generated) line on every diversity metric — clear visual evidence that the gates are improving the training set, not merely passing through what the generator produces._
-
----
-
-## Repository Structure
-
-```
-ACP/
-│
-├── README.md
-├── requirements.txt
-├── .env.example                # HF token template
-├── .gitignore
-│
-├── notebooks/
-│   └── Fin_Anticol.ipynb       # Full experimental pipeline (Notebook 1)
-│
-├── dashboard/                  # Next.js dashboard for results visualisation
-│   ├── app/                    # Page routes (Overview, Per-Round, Gates, Samples, Pool-Diff)
-│   ├── components/             # Charts, tables, density maps
-│   ├── lib/data.ts             # Type-safe JSON loaders
-│   └── public/data/            # Per-run metric files (metrics_log, gate_log, etc.)
-│
-├── figures/
-│   ├── pipeline_overview.png
-│   ├── metrics_5panel.png
-│   ├── heaps_over_rounds.png
-│   ├── tail_mass_over_rounds.png
-│   ├── repetition_over_rounds.png
-│   ├── entropy_mean_over_rounds.png
-│   ├── entropy_std_over_rounds.png
-│   └── density_per_round/      # Per-round entropy KDE strips
-│
-└── scripts/
-    └── generate_data.py        # Convert raw notebook output to dashboard JSON
-```
+Across five rounds of recursive fine-tuning, the accepted-pool line sits above the generated-pool line on every diversity metric — clear evidence that the gates are improving the training set, not merely passing through what the generator produces.
 
 ---
 
@@ -274,9 +237,7 @@ Overall acceptance rate: **20.75 %** (83 / 400). T3 never binds at this threshol
 | R4    | 0.793   | 0.006     | 0.395      | 3.715     | 0.752     |
 | R5    | 0.793   | 0.007     | 0.391      | 3.841     | 0.484     |
 
-### Headline visual
-
-![All five metrics — generated vs accepted](figures/metrics_5panel.png)
+### Headline observations
 
 - **Heaps β** — accepted stays above generated all five rounds, declining only gently (0.83 → 0.81)
 - **Tail mass** — from R2 onward, accepted is above generated, showing the filter favours tail-rich samples
@@ -333,36 +294,12 @@ t3_pass(x) ⇔  KL(current_dist ⊕ x, target_dist) ≤ 1.5
 
 ---
 
-## Figures
-
-```
-figures/
-├── pipeline_overview.png          # Closed loop: teacher → gates → student → repeat
-├── metrics_5panel.png             # All five metrics in one figure
-├── heaps_over_rounds.png          # Vocabulary growth across rounds
-├── tail_mass_over_rounds.png      # Rare-token throughput across rounds
-├── repetition_over_rounds.png     # 3-gram repetition collapse defeated
-├── entropy_mean_over_rounds.png   # Per-round mean entropy
-├── entropy_std_over_rounds.png    # T1 band compression
-└── density_per_round/             # Per-round entropy KDE small-multiples
-    ├── round_1.png
-    ├── round_2.png
-    ├── round_3.png
-    ├── round_4.png
-    └── round_5.png
-```
-
-An interactive version of all figures and the per-sample gate log lives in the `dashboard/` directory (Next.js + Plotly).
-
----
-
 ## Reproducibility Notes
 
 - All random seeds fixed at `42` unless noted
 - 8-bit quantisation (`load_in_8bit=True`) is used for all three models
 - The reference model is a **separate frozen copy** of the student — not the same object — so its entropy scoring is unaffected by LoRA updates
 - Tail reference is initialised on 1000 seed documents (not 200) for stability
-- The dashboard (`dashboard/`) consumes the per-round metric log and per-sample gate log; both are saved by the notebook for downstream analysis
 
 ---
 
