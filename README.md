@@ -16,9 +16,15 @@ T1 (entropy banding)  ∩  T2 (rare-token + novelty)  ∩  T3 (topic isotropy)
 
 Only generations that pass all three are admitted into the student's next round of fine-tuning.
 
+![ACP Overview](figures/acp_overview.png)
+
+_The full ACP closed loop. **Step 1** synthesises candidates with the teacher lattice; **Step 2** screens them through three interlocked gates (T1 entropy banding, T2 tail & novelty floors, T3 domain isotropy + time stratification); **Step 3** fine-tunes the student on the accepted set; **Step 4** measures pre-registered diagnostics; **Step 5** adapts thresholds when tripwires fire. The loop runs cumulatively across synthesis windows R1–R4._
+
+### At a Glance
+
 ![ACP Pipeline Overview](figures/pipeline_overview.png)
 
-_ACP forms a closed loop: a teacher model generates candidates, three independent gates filter them, and the surviving samples fine-tune the student. The updated student does not generate (the teacher does), but its filtered training set defines what gets retained across rounds._
+_The same loop in five steps: teacher proposes candidates, three gates filter them, surviving samples fine-tune the student, repeat for five rounds._
 
 ### Key Results
 
